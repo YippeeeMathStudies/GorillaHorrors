@@ -53,11 +53,11 @@
       background: linear-gradient(180deg, rgba(13, 17, 23, 0.88) 0%, rgba(13, 17, 23, 0) 100%);
       pointer-events: none;
       font-weight: 700;
-      font-size: 14px;
-      gap: 8px;
+      font-size: 13px;
+      gap: 6px;
     }
     .pill {
-      background: rgba(22, 27, 34, 0.9);
+      background: rgba(22, 27, 34, 0.92);
       border: 1px solid #30363d;
       padding: 5px 11px;
       border-radius: 20px;
@@ -65,21 +65,28 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
+      pointer-events: auto;
     }
     .killer-pill { border-color: #f85149; color: #ff7b72; }
     .survivor-pill { border-color: #58a6ff; color: #79c0ff; }
-    .lobby-pill { border-color: #3fb950; color: #7ee787; }
     .rocks-pill { border-color: #d29922; color: #e3b341; }
+    .shop-pill {
+      border-color: #f778ba;
+      background: rgba(247, 120, 186, 0.2);
+      color: #ff9bce;
+      cursor: pointer;
+    }
+    .shop-pill:hover { background: rgba(247, 120, 186, 0.35); }
 
     #mapBar {
       position: absolute;
-      top: 46px;
+      top: 44px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       gap: 6px;
       background: rgba(13, 17, 23, 0.85);
-      padding: 6px 10px;
+      padding: 5px 10px;
       border-radius: 12px;
       border: 1px solid #30363d;
       z-index: 12;
@@ -89,9 +96,9 @@
       background: #21262d;
       color: #c9d1d9;
       border: 1px solid #30363d;
-      padding: 6px 12px;
+      padding: 4px 10px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -100,18 +107,7 @@
       color: #fff;
       border-color: #2ea043;
     }
-    .start-btn {
-      background: #da3633;
-      color: #fff;
-      border: 1px solid #f85149;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
 
-    /* Elliot Shop Modal */
     #shopModal {
       position: absolute;
       inset: 6% 8%;
@@ -220,7 +216,6 @@
     .buy-btn.equipped { background: #30363d; color: #7ee787; }
     .buy-btn:disabled { background: #21262d; color: #484f58; cursor: not-allowed; }
 
-    /* Mobile Controls */
     #mobileControls {
       position: absolute;
       inset: 0;
@@ -277,12 +272,6 @@
       background: rgba(255, 255, 255, 0.3);
       transform: scale(0.94);
     }
-    #btnShopTouch {
-      background: rgba(247, 120, 186, 0.78);
-      border-color: #ff9bce;
-      color: #0d1117;
-      display: none;
-    }
     #btnAbility {
       background: rgba(218, 54, 51, 0.78);
       border-color: #ff7b72;
@@ -313,11 +302,14 @@
 
     <div id="hud">
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <span id="rolePill" class="pill lobby-pill">STUMP LOBBY</span>
+        <span id="rolePill" class="pill survivor-pill">SURVIVOR</span>
         <span id="mapPill" class="pill">MAP: FOREST</span>
       </div>
-      <span id="timerPill" class="pill">NEXT ROUND: 12s</span>
-      <span id="rocksPill" class="pill rocks-pill">💎 150 SHINY ROCKS</span>
+      <span id="timerPill" class="pill">TIME: 1:50</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" id="openShopHud" class="pill shop-pill">🧢 SHOP [E]</button>
+        <span id="rocksPill" class="pill rocks-pill">💎 150</span>
+      </div>
     </div>
 
     <div id="mapBar">
@@ -325,15 +317,13 @@
       <button type="button" class="map-btn" data-map="Canyon">Canyon</button>
       <button type="button" class="map-btn" data-map="Caves">Caves</button>
       <button type="button" class="map-btn" data-map="City">City</button>
-      <button type="button" class="start-btn" id="startNowBtn">START ROUND</button>
     </div>
 
     <div id="banner"></div>
 
-    <!-- Elliot Shop -->
     <div id="shopModal">
       <div id="shopHeader">
-        <h2>🧢 ELLIOT'S COSMETIC & MONSTER SHOP</h2>
+        <h2>🧢 ELLIOT'S COSMETIC &amp; MONSTER SHOP</h2>
         <div style="display:flex; align-items:center; gap:10px;">
           <span id="shopRocks" class="pill rocks-pill">💎 150</span>
           <button type="button" id="closeShop">CLOSE</button>
@@ -347,14 +337,12 @@
       <div id="shopGrid"></div>
     </div>
 
-    <!-- Mobile Joystick & Buttons -->
     <div id="mobileControls">
       <div id="joystickZone">
         <div id="joystickKnob"></div>
       </div>
       <div id="actionButtons">
-        <button type="button" class="touch-btn" id="btnShopTouch">ELLIOT<br>SHOP</button>
-        <button type="button" class="touch-btn" id="btnAbility">PUSH<br>DASH</button>
+        <button type="button" class="touch-btn" id="btnAbility">LUNGE</button>
         <button type="button" class="touch-btn" id="btnJump">JUMP</button>
       </div>
     </div>
@@ -364,7 +352,6 @@
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
 
-    // --- SAVE DATA & SHOP CATALOG ---
     const defaultSave = {
       rocks: 150,
       ownedColors: ["#1f242b"],
@@ -376,24 +363,23 @@
       equippedKiller: "PBBV"
     };
 
-    let save = defaultSave;
+    let save = Object.assign({}, defaultSave);
     try {
       const stored = JSON.parse(localStorage.getItem("btm_gtag_save") || "null");
-if (stored && typeof stored === "object") {
-save = Object.assign({}, defaultSave, stored);
-}
-} catch (err) {
-save = defaultSave;
-}
-function persist() {
-try {
-localStorage.setItem("btm_gtag_save", JSON.stringify(save));
-} catch (err) {}
-updateHUD();
-}
-// Grey is excluded from shop so Banshee stays unmistakable
-const SHOP_ITEMS = {
-killers: [
+      if (stored && typeof stored === "object") {
+        save = Object.assign({}, defaultSave, stored);
+      }
+    } catch (err) {}
+
+    function persist() {
+      try {
+        localStorage.setItem("btm_gtag_save", JSON.stringify(save));
+      } catch (err) {}
+      updateHUD();
+    }
+
+    const SHOP_ITEMS = {
+      killers: [
 { id: "PBBV", name: "PBBV", price: 0, desc: "Starter Killer • Glitch Tap Kill", color: "#d65a3c" },
 { id: "Daisy09", name: "Daisy09", price: 500, desc: "500 Rocks • Face Scream Kill", color: "#d916d9" },
 { id: "Banshee", name: "Banshee", price: 800, desc: "800 Rocks • Pounce Beatdown Kill", color: "#7d8287" }
@@ -417,17 +403,7 @@ cosmetics: [
 { id: "hoodie", slot: "body", name: "White Hoodie", price: 300, desc: "Crisp white pullover hoodie" }
 ]
 };
-// --- MAPS ---
 const MAPS = {
-Lobby: {
-bgTop: "#1a2e26", bgBot: "#0f1c17", platColor: "#4a3520", trimColor: "#2d6a4f",
-platforms: [
-{ x: 0, y: 490, w: 960, h: 50 },
-{ x: 90, y: 380, w: 220, h: 16 },
-{ x: 650, y: 380, w: 220, h: 16 },
-{ x: 360, y: 280, w: 240, h: 16 }
-]
-},
 Forest: {
 bgTop: "#1d3b2a", bgBot: "#0d1f15", platColor: "#4d3319", trimColor: "#2f855a",
 platforms: [
@@ -478,28 +454,29 @@ platforms: [
 ]
 }
 };
-// --- GAME STATE ---
+const MAP_ORDER = ["Forest", "Canyon", "Caves", "City"];
 const GRAVITY = 0.55;
-let gameState = "LOBBY";
-let selectedMap = "Forest";
-let currentMap = "Lobby";
-let roundTimer = 12;
+let currentMap = "Forest";
+let roundTimer = 110;
 let players = [];
 let ragdolls = [];
 let activeKillAnim = null;
 let screenShake = 0;
 const AI_NAMES = ["JMAN", "K9", "CURLY", "TTT", "VMT", "CHIMP"];
 const AI_COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#eab308", "#06b6d4"];
-const ELLIOT = { x: 480, y: 456, name: "ELLIOT" };
-// --- INPUTS (KEYBOARD + MOBILE JOYSTICK) ---
+const ELLIOT = { x: 480, y: 291, name: "ELLIOT" };
 const keys = {};
 const joy = { active: false, dx: 0, dy: 0, id: null };
-window.addEventListener("keydown", (e) => {
+window.addEventListener("keydown", function (e) {
 keys[e.code] = true;
-if (e.code === "KeyE" && gameState === "LOBBY" && isNearElliot()) openShop();
+if (e.code === "KeyE") {
+const modal = document.getElementById("shopModal");
+if (modal.style.display === "flex") closeShop();
+else openShop();
+}
 if (e.code === "Escape") closeShop();
 });
-window.addEventListener("keyup", (e) => {
+window.addEventListener("keyup", function (e) {
 keys[e.code] = false;
 });
 const joyZone = document.getElementById("joystickZone");
@@ -516,17 +493,17 @@ if (dist > maxDist) {
 dx = (dx / dist) * maxDist;
 dy = (dy / dist) * maxDist;
 }
-joyKnob.style.transform = translate(${dx}px, ${dy}px);
+joyKnob.style.transform = "translate(" + dx + "px, " + dy + "px)";
 joy.dx = dx / maxDist;
 joy.dy = dy / maxDist;
 }
-joyZone.addEventListener("pointerdown", (e) => {
+joyZone.addEventListener("pointerdown", function (e) {
 joy.active = true;
 joy.id = e.pointerId;
 joyZone.setPointerCapture(e.pointerId);
 handleJoyMove(e.clientX, e.clientY);
 });
-joyZone.addEventListener("pointermove", (e) => {
+joyZone.addEventListener("pointermove", function (e) {
 if (joy.active && e.pointerId === joy.id) handleJoyMove(e.clientX, e.clientY);
 });
 function resetJoy(e) {
@@ -542,29 +519,26 @@ joyZone.addEventListener("pointerup", resetJoy);
 joyZone.addEventListener("pointercancel", resetJoy);
 const btnJump = document.getElementById("btnJump");
 const btnAbility = document.getElementById("btnAbility");
-const btnShopTouch = document.getElementById("btnShopTouch");
-btnJump.addEventListener("pointerdown", () => { keys["TouchJump"] = true; });
-btnJump.addEventListener("pointerup", () => { keys["TouchJump"] = false; });
-btnJump.addEventListener("pointercancel", () => { keys["TouchJump"] = false; });
-btnAbility.addEventListener("pointerdown", () => { keys["TouchAbility"] = true; });
-btnAbility.addEventListener("pointerup", () => { keys["TouchAbility"] = false; });
-btnAbility.addEventListener("pointercancel", () => { keys["TouchAbility"] = false; });
-btnShopTouch.addEventListener("click", () => {
-if (gameState === "LOBBY" && isNearElliot()) openShop();
-});
-// Map selection & Start Round buttons
-document.querySelectorAll(".map-btn").forEach((btn) => {
-btn.addEventListener("click", () => {
-document.querySelectorAll(".map-btn").forEach((b) => b.classList.remove("active"));
-btn.classList.add("active");
-selectedMap = btn.dataset.map;
-updateHUD();
+btnJump.addEventListener("pointerdown", function () { keys["TouchJump"] = true; });
+btnJump.addEventListener("pointerup", function () { keys["TouchJump"] = false; });
+btnJump.addEventListener("pointercancel", function () { keys["TouchJump"] = false; });
+btnAbility.addEventListener("pointerdown", function () { keys["TouchAbility"] = true; });
+btnAbility.addEventListener("pointerup", function () { keys["TouchAbility"] = false; });
+btnAbility.addEventListener("pointercancel", function () { keys["TouchAbility"] = false; });
+document.getElementById("openShopHud").addEventListener("click", openShop);
+const mapBtns = document.querySelectorAll(".map-btn");
+mapBtns.forEach(function (btn) {
+btn.addEventListener("click", function () {
+const chosenMap = btn.getAttribute("data-map");
+startRound(chosenMap);
 });
 });
-document.getElementById("startNowBtn").addEventListener("click", () => {
-if (gameState === "LOBBY") startRound();
+function syncMapButtons() {
+mapBtns.forEach(function (b) {
+if (b.getAttribute("data-map") === currentMap) b.classList.add("active");
+else b.classList.remove("active");
 });
-// --- ENTITIES & RAGDOLLS ---
+}
 function createGorilla(opts) {
 return {
 id: opts.id,
@@ -590,6 +564,111 @@ aiTimer: 30,
 swingPhase: Math.random() * Math.PI * 2
 };
 }
+function initRoster() {
+players = [
+createGorilla({
+id: "player",
+name: "GORILLA",
+isPlayer: true,
+x: 180,
+y: 180,
+color: save.equippedColor,
+hat: save.equippedHat,
+body: save.equippedBody
+})
+];
+for (let i = 0; i < 6; i++) {
+players.push(
+createGorilla({
+id: "ai_" + i,
+name: AI_NAMES[i],
+isPlayer: false,
+x: 140 + i * 115,
+y: 180,
+color: AI_COLORS[i],
+hat: ["party", "beanie", "russian", "none"][i % 4],
+body: i === 2 ? "hoodie" : "none"
+})
+);
+}
+}
+function startRound(mapOverride) {
+if (mapOverride) {
+currentMap = mapOverride;
+} else {
+const idx = MAP_ORDER.indexOf(currentMap);
+currentMap = MAP_ORDER[(idx + 1) % MAP_ORDER.length];
+}
+syncMapButtons();
+// Place Elliot on the central platform of whichever map is active
+const midPlat = MAPS[currentMap].platforms[3] || MAPS[currentMap].platforms[0];
+ELLIOT.x = midPlat.x + midPlat.w / 2;
+ELLIOT.y = midPlat.y - 24;
+roundTimer = 110;
+ragdolls = [];
+activeKillAnim = null;
+players.forEach(function (p, idx) {
+p.tagged = false;
+p.beingKilled = false;
+p.isMonster = false;
+p.monsterType = null;
+p.abilityCooldown = 0;
+p.abilityActive = 0;
+p.x = 100 + idx * 120;
+p.y = 140;
+p.vx = 0;
+p.vy = 0;
+if (p.isPlayer) {
+p.color = save.equippedColor;
+p.hat = save.equippedHat;
+p.body = save.equippedBody;
+}
+});
+const chosenIndex = Math.floor(Math.random() * players.length);
+const chosen = players[chosenIndex];
+chosen.isMonster = true;
+chosen.x = 480;
+chosen.y = 450;
+if (chosen.isPlayer) {
+chosen.monsterType = save.equippedKiller;
+showBanner("YOU ARE " + chosen.monsterType.toUpperCase() + "! HUNT THEM!");
+} else {
+const allKillers = ["PBBV", "Daisy09", "Banshee"];
+chosen.monsterType = allKillers[Math.floor(Math.random() * allKillers.length)];
+showBanner(chosen.monsterType.toUpperCase() + " IS HUNTING! SURVIVE 1:50!");
+}
+updateHUD();
+}
+function endRound(monstersWon) {
+const me = players.find(function (p) { return p.isPlayer; });
+let reward = 25;
+let msg = "ROUND OVER! +25 SHINY ROCKS";
+if (me.isMonster && monstersWon) {
+reward = 120;
+msg = "ALL MONKES ELIMINATED! +120 SHINY ROCKS";
+} else if (!me.isMonster && !me.tagged && !monstersWon) {
+reward = 100;
+msg = "YOU SURVIVED! +100 SHINY ROCKS";
+} else if (!me.isMonster && me.tagged) {
+reward = 35;
+msg = "YOU WERE KILLED! +35 SHINY ROCKS";
+}
+save.rocks += reward;
+persist();
+showBanner(msg);
+startRound();
+}
+function showBanner(text) {
+const b = document.getElementById("banner");
+b.textContent = text;
+b.style.opacity = "1";
+clearTimeout(b._t);
+b._t = setTimeout(function () { b.style.opacity = "0"; }, 3000);
+}
+function isNearElliot() {
+const me = players.find(function (p) { return p.isPlayer; });
+return me && Math.hypot(me.x - ELLIOT.x, me.y - ELLIOT.y) < 85;
+}
 function spawnRagdoll(victim, killerType) {
 ragdolls.push({
 x: victim.x,
@@ -602,13 +681,13 @@ color: victim.color,
 hat: victim.hat,
 body: victim.body,
 name: victim.name,
-killerType: killerType,
 grounded: false
 });
 }
 function updateRagdolls() {
 const plats = MAPS[currentMap].platforms;
-for (const r of ragdolls) {
+for (let i = 0; i < ragdolls.length; i++) {
+const r = ragdolls[i];
 if (!r.grounded) {
 r.vy += GRAVITY;
 r.x += r.vx;
@@ -617,7 +696,8 @@ r.angle += r.angVel;
 r.vx *= 0.96;
 if (r.x < 24) { r.x = 24; r.vx *= -0.5; }
 if (r.x > canvas.width - 24) { r.x = canvas.width - 24; r.vx *= -0.5; }
-for (const plat of plats) {
+for (let j = 0; j < plats.length; j++) {
+const plat = plats[j];
 if (
 r.vy >= 0 &&
 r.x + 16 > plat.x &&
@@ -636,116 +716,14 @@ r.grounded = true;
 }
 }
 }
-function spawnLobby() {
-gameState = "LOBBY";
-currentMap = "Lobby";
-roundTimer = 12;
-ragdolls = [];
-activeKillAnim = null;
-document.getElementById("mapBar").style.display = "flex";
-players = [
-createGorilla({
-id: "player",
-name: "GORILLA",
-isPlayer: true,
-x: 240,
-y: 440,
-color: save.equippedColor,
-hat: save.equippedHat,
-body: save.equippedBody
-})
-];
-for (let i = 0; i < 6; i++) {
-players.push(
-createGorilla({
-id: "ai_" + i,
-name: AI_NAMES[i],
-isPlayer: false,
-x: 140 + i * 115,
-y: 220,
-color: AI_COLORS[i],
-hat: ["party", "beanie", "russian", "none"][i % 4],
-body: i === 2 ? "hoodie" : "none"
-})
-);
-}
-updateHUD();
-}
-function startRound() {
-closeShop();
-gameState = "PLAYING";
-currentMap = selectedMap;
-roundTimer = 110; // 1:50 timer
-ragdolls = [];
-activeKillAnim = null;
-document.getElementById("mapBar").style.display = "none";
-players.forEach((p, idx) => {
-p.tagged = false;
-p.beingKilled = false;
-p.isMonster = false;
-p.monsterType = null;
-p.abilityCooldown = 0;
-p.abilityActive = 0;
-p.x = 120 + idx * 115;
-p.y = 180;
-p.vx = 0;
-p.vy = 0;
-if (p.isPlayer) {
-p.color = save.equippedColor;
-p.hat = save.equippedHat;
-p.body = save.equippedBody;
-}
-});
-const chosenIndex = Math.floor(Math.random() * players.length);
-const chosen = players[chosenIndex];
-chosen.isMonster = true;
-chosen.x = 480;
-chosen.y = 440;
-if (chosen.isPlayer) {
-chosen.monsterType = save.equippedKiller;
-showBanner(YOU ARE ${chosen.monsterType.toUpperCase()}! HUNT THEM!);
-} else {
-const allKillers = ["PBBV", "Daisy09", "Banshee"];
-chosen.monsterType = allKillers[Math.floor(Math.random() * allKillers.length)];
-showBanner(${chosen.monsterType.toUpperCase()} HAS SPAWNED! SURVIVE 1:50!);
-}
-updateHUD();
-}
-function endRound(monstersWon) {
-const me = players.find((p) => p.isPlayer);
-let reward = 25;
-let msg = "ROUND OVER! +25 SHINY ROCKS";
-if (me.isMonster && monstersWon) {
-reward = 120;
-msg = "ALL MONKES ELIMINATED! +120 SHINY ROCKS";
-} else if (!me.isMonster && !me.tagged && !monstersWon) {
-reward = 100;
-msg = "YOU SURVIVED! +100 SHINY ROCKS";
-} else if (!me.isMonster && me.tagged) {
-reward = 35;
-msg = "YOU WERE KILLED! +35 SHINY ROCKS";
-}
-save.rocks += reward;
-persist();
-showBanner(msg);
-spawnLobby();
-}
-function showBanner(text) {
-const b = document.getElementById("banner");
-b.textContent = text;
-b.style.opacity = "1";
-clearTimeout(b._t);
-b._t = setTimeout(() => { b.style.opacity = "0"; }, 3200);
-}
-function isNearElliot() {
-const me = players.find((p) => p.isPlayer);
-return me && Math.hypot(me.x - ELLIOT.x, me.y - ELLIOT.y) < 85;
-}
-// --- UPDATE LOGIC & KILL ANIMATIONS ---
 function updateKillAnimation(dt) {
 if (!activeKillAnim) return false;
 activeKillAnim.timer += dt;
-const { killer, victim, type, timer, duration } = activeKillAnim;
+const killer = activeKillAnim.killer;
+const victim = activeKillAnim.victim;
+const type = activeKillAnim.type;
+const timer = activeKillAnim.timer;
+const duration = activeKillAnim.duration;
 victim.vx = 0;
 victim.vy = 0;
 killer.vx = 0;
@@ -768,10 +746,10 @@ victim.beingKilled = false;
 victim.tagged = true;
 spawnRagdoll(victim, type);
 if (victim.isPlayer) {
-showBanner(KILLED BY ${type.toUpperCase()}! SPECTATING...);
+showBanner("KILLED BY " + type.toUpperCase() + "! SPECTATING...");
 }
 activeKillAnim = null;
-const aliveCount = players.filter((p) => !p.isMonster && !p.tagged).length;
+const aliveCount = players.filter(function (p) { return !p.isMonster && !p.tagged; }).length;
 if (aliveCount === 0) {
 endRound(true);
 }
@@ -812,11 +790,12 @@ triggerAbility(p);
 }
 } else {
 p.aiTimer--;
-const monster = players.find((e) => e.isMonster);
-if (p.isMonster && gameState === "PLAYING") {
+const monster = players.find(function (e) { return e.isMonster; });
+if (p.isMonster) {
 let target = null;
 let best = Infinity;
-for (const other of players) {
+for (let i = 0; i < players.length; i++) {
+const other = players[i];
 if (!other.isMonster && !other.tagged && !other.beingKilled) {
 const d = Math.hypot(other.x - p.x, other.y - p.y);
 if (d < best) { best = d; target = other; }
@@ -834,7 +813,7 @@ p.grounded = false;
 if (best < 160 && p.abilityCooldown === 0) triggerAbility(p);
 }
 } else {
-const threatDist = monster && gameState === "PLAYING" ? Math.hypot(monster.x - p.x, monster.y - p.y) : Infinity;
+const threatDist = monster ? Math.hypot(monster.x - p.x, monster.y - p.y) : Infinity;
 if (threatDist < 260) {
 const fleeDir = monster.x < p.x ? 1 : -1;
 p.vx = fleeDir * baseSpeed;
@@ -868,7 +847,8 @@ if (p.x < 24) { p.x = 24; p.vx *= -0.4; }
 if (p.x > canvas.width - 24) { p.x = canvas.width - 24; p.vx *= -0.4; }
 p.grounded = false;
 const plats = MAPS[currentMap].platforms;
-for (const plat of plats) {
+for (let i = 0; i < plats.length; i++) {
+const plat = plats[i];
 if (
 p.vy >= 0 &&
 p.x + 14 > plat.x &&
@@ -903,10 +883,11 @@ p.abilityCooldown = 65;
 }
 }
 function checkTagCollisions() {
-if (gameState !== "PLAYING" || activeKillAnim) return;
-const monster = players.find((p) => p.isMonster);
+if (activeKillAnim) return;
+const monster = players.find(function (p) { return p.isMonster; });
 if (!monster) return;
-for (const p of players) {
+for (let i = 0; i < players.length; i++) {
+const p = players[i];
 if (!p.isMonster && !p.tagged && !p.beingKilled) {
 if (Math.hypot(p.x - monster.x, p.y - monster.y) < 38) {
 p.beingKilled = true;
@@ -922,12 +903,23 @@ break;
 }
 }
 }
-// --- CUSTOM GORILLA & KILL ANIMATION RENDERER ---
 function drawGorillaModel(opts) {
-const {
-x, y, facing, color, hat, body, isMonster, monsterType, isElliot, name, swingPhase,
-isRagdoll, angle, glitchEffect, killPose, killProgress
-} = opts;
+const x = opts.x;
+const y = opts.y;
+const facing = opts.facing;
+const color = opts.color;
+const hat = opts.hat;
+const body = opts.body;
+const isMonster = opts.isMonster;
+const monsterType = opts.monsterType;
+const isElliot = opts.isElliot;
+const name = opts.name;
+const swingPhase = opts.swingPhase;
+const isRagdoll = opts.isRagdoll;
+const angle = opts.angle;
+const glitchEffect = opts.glitchEffect;
+const killPose = opts.killPose;
+const killProgress = opts.killProgress;
 ctx.save();
 ctx.translate(x, y);
 if (glitchEffect) {
@@ -945,7 +937,7 @@ const fur = isElliot
 ? "#d916d9"
 : "#8a8f94"
 : color;
-let armSwing = isRagdoll ? 12 : Math.sin(swingPhase || 0) * 6;
+const armSwing = isRagdoll ? 12 : Math.sin(swingPhase || 0) * 6;
 let leftArmRot = 0;
 let rightArmRot = 0;
 if (killPose === "PBBV") {
@@ -958,7 +950,6 @@ const beat = Math.sin(killProgress * 35) * 1.3;
 leftArmRot = beat;
 rightArmRot = -beat;
 }
-// Back arm
 ctx.save();
 ctx.translate(-16, -2);
 ctx.rotate(leftArmRot);
@@ -967,7 +958,6 @@ ctx.beginPath();
 ctx.roundRect(-5, -2 - armSwing * 0.3, 9, 26, 4);
 ctx.fill();
 ctx.restore();
-// Torso (Legless Gorilla Tag silhouette)
 ctx.fillStyle = fur;
 ctx.beginPath();
 ctx.moveTo(-14, -10);
@@ -976,7 +966,6 @@ ctx.lineTo(12, 14);
 ctx.lineTo(-12, 14);
 ctx.closePath();
 ctx.fill();
-// White Hoodie cosmetic
 if (!isMonster && !isElliot && body === "hoodie") {
 ctx.fillStyle = "#f1f5f9";
 ctx.beginPath();
@@ -997,7 +986,6 @@ ctx.stroke();
 ctx.fillStyle = "#9ca3af";
 ctx.fillRect(-8, -6, 16, 17);
 }
-// Chest Name Tag
 const tagLabel = isElliot ? "ELLIOT" : isMonster ? monsterType.toUpperCase() : name;
 ctx.font = "bold 7px monospace";
 ctx.textAlign = "center";
@@ -1005,7 +993,6 @@ ctx.fillStyle = "#000";
 ctx.fillText(tagLabel, -3, -1);
 ctx.fillStyle = "#fff";
 ctx.fillText(tagLabel, -4, -2);
-// Elliot's paint-dipped hand badge
 if (isElliot) {
 ctx.fillStyle = "#6b7075";
 ctx.beginPath();
@@ -1015,7 +1002,6 @@ ctx.fillStyle = "#ef4444"; ctx.fillRect(5, -8, 2, 4);
 ctx.fillStyle = "#22c55e"; ctx.fillRect(8, -9, 2, 5);
 ctx.fillStyle = "#38bdf8"; ctx.fillRect(11, -7, 2, 4);
 }
-// Front arm
 ctx.save();
 ctx.translate(16, -2);
 ctx.rotate(rightArmRot);
@@ -1024,7 +1010,6 @@ ctx.beginPath();
 ctx.roundRect(-4, -2 + armSwing * 0.3, 9, 26, 4);
 ctx.fill();
 ctx.restore();
-// Head
 ctx.save();
 ctx.translate(0, -19);
 if (isMonster && monsterType === "Daisy09") ctx.rotate(0.28);
@@ -1082,7 +1067,6 @@ ctx.arc(7, 2, 2.5, 0, Math.PI * 2);
 ctx.fill();
 }
 }
-// Hats
 if (isElliot) {
 ctx.fillStyle = "#fb7185";
 ctx.beginPath();
@@ -1136,7 +1120,10 @@ ctx.restore();
 }
 function drawKillEffects() {
 if (!activeKillAnim) return;
-const { killer, victim, type, timer } = activeKillAnim;
+const killer = activeKillAnim.killer;
+const victim = activeKillAnim.victim;
+const type = activeKillAnim.type;
+const timer = activeKillAnim.timer;
 if (type === "PBBV") {
 ctx.strokeStyle = Math.random() < 0.5 ? "#ff2a55" : "#00f0ff";
 ctx.lineWidth = 2.5;
@@ -1179,7 +1166,7 @@ grad.addColorStop(0, m.bgTop);
 grad.addColorStop(1, m.bgBot);
 ctx.fillStyle = grad;
 ctx.fillRect(0, 0, canvas.width, canvas.height);
-if (currentMap === "Forest" || currentMap === "Lobby") {
+if (currentMap === "Forest") {
 ctx.fillStyle = "rgba(0,0,0,0.22)";
 ctx.fillRect(150, 0, 50, 495);
 ctx.fillRect(760, 0, 50, 495);
@@ -1188,13 +1175,15 @@ ctx.fillStyle = "rgba(255,255,255,0.04)";
 ctx.fillRect(90, 80, 140, 415);
 ctx.fillRect(720, 60, 160, 435);
 }
-for (const p of m.platforms) {
+for (let i = 0; i < m.platforms.length; i++) {
+const p = m.platforms[i];
 ctx.fillStyle = m.platColor;
 ctx.fillRect(p.x, p.y, p.w, p.h);
 ctx.fillStyle = m.trimColor;
 ctx.fillRect(p.x, p.y, p.w, 5);
 }
-for (const r of ragdolls) {
+for (let i = 0; i < ragdolls.length; i++) {
+const r = ragdolls[i];
 drawGorillaModel({
 x: r.x,
 y: r.y,
@@ -1209,7 +1198,7 @@ isRagdoll: true,
 angle: r.angle
 });
 }
-if (gameState === "LOBBY") {
+// Draw Elliot NPC in the arena
 drawGorillaModel({
 x: ELLIOT.x,
 y: ELLIOT.y,
@@ -1227,20 +1216,27 @@ ctx.fillStyle = "#ff9bce";
 ctx.font = "bold 12px sans-serif";
 ctx.textAlign = "center";
 ctx.fillText("Press [E] or Tap SHOP", ELLIOT.x, ELLIOT.y - 52);
-btnShopTouch.style.display = "flex";
-} else {
-btnShopTouch.style.display = "none";
 }
-} else {
-btnShopTouch.style.display = "none";
-}
-const sortedPlayers = [...players].sort((a, b) => (a.isMonster ? 1 : 0) - (b.isMonster ? 1 : 0));
-for (const p of sortedPlayers) {
+const sortedPlayers = players.slice().sort(function (a, b) {
+return (a.isMonster ? 1 : 0) - (b.isMonster ? 1 : 0);
+});
+for (let i = 0; i < sortedPlayers.length; i++) {
+const p = sortedPlayers[i];
 if (p.tagged) continue;
 const isCurrentVictim = activeKillAnim && activeKillAnim.victim === p;
 const isCurrentKiller = activeKillAnim && activeKillAnim.killer === p;
 drawGorillaModel({
-...p,
+x: p.x,
+y: p.y,
+facing: p.facing,
+color: p.color,
+hat: p.hat,
+body: p.body,
+isMonster: p.isMonster,
+monsterType: p.monsterType,
+isElliot: false,
+name: p.name,
+swingPhase: p.swingPhase,
 glitchEffect: isCurrentVictim && activeKillAnim.type === "PBBV",
 killPose: isCurrentKiller ? activeKillAnim.type : null,
 killProgress: isCurrentKiller ? activeKillAnim.timer : 0
@@ -1249,50 +1245,40 @@ killProgress: isCurrentKiller ? activeKillAnim.timer : 0
 drawKillEffects();
 ctx.restore();
 }
-// --- HUD & SHOP UI ---
 function formatTime(sec) {
 const s = Math.max(0, Math.ceil(sec));
 const mins = Math.floor(s / 60);
 const rem = s % 60;
-return ${mins}:${rem < 10 ? "0" : ""}${rem};
+return mins + ":" + (rem < 10 ? "0" : "") + rem;
 }
 function updateHUD() {
-const me = players.find((p) => p.isPlayer);
+const me = players.find(function (p) { return p.isPlayer; });
 const rolePill = document.getElementById("rolePill");
 const mapPill = document.getElementById("mapPill");
 const timerPill = document.getElementById("timerPill");
 const rocksPill = document.getElementById("rocksPill");
-rocksPill.textContent = 💎 ${save.rocks} SHINY ROCKS;
-document.getElementById("shopRocks").textContent = 💎 ${save.rocks};
-if (gameState === "LOBBY") {
-rolePill.textContent = "STUMP LOBBY";
-rolePill.className = "pill lobby-pill";
-mapPill.textContent = NEXT MAP: ${selectedMap.toUpperCase()};
-timerPill.textContent = ROUND IN: ${Math.ceil(roundTimer)}s;
-btnAbility.innerHTML = "PUSH
-DASH";
-} else {
-mapPill.textContent = MAP: ${currentMap.toUpperCase()};
-timerPill.textContent = TIME: ${formatTime(roundTimer)};
+rocksPill.textContent = "💎 " + save.rocks;
+document.getElementById("shopRocks").textContent = "💎 " + save.rocks;
+mapPill.textContent = "MAP: " + currentMap.toUpperCase();
+timerPill.textContent = "TIME: " + formatTime(roundTimer);
 if (me && me.isMonster) {
-rolePill.textContent = KILLER: ${me.monsterType.toUpperCase()};
+rolePill.textContent = "KILLER: " + me.monsterType.toUpperCase();
 rolePill.className = "pill killer-pill";
-btnAbility.innerHTML = ${me.monsterType.toUpperCase()}<br>POWER;
+btnAbility.textContent = "POWER";
 } else {
-const alive = players.filter((p) => !p.isMonster && !p.tagged).length;
-rolePill.textContent = SURVIVOR (${alive} ALIVE);
+const alive = players.filter(function (p) { return !p.isMonster && !p.tagged; }).length;
+rolePill.textContent = "SURVIVOR (" + alive + " ALIVE)";
 rolePill.className = "pill survivor-pill";
-btnAbility.innerHTML = "LUNGE
-DASH";
-}
+btnAbility.textContent = "LUNGE";
 }
 }
 let activeTab = "killers";
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-btn.addEventListener("click", () => {
-document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+const tabBtns = document.querySelectorAll(".tab-btn");
+tabBtns.forEach(function (btn) {
+btn.addEventListener("click", function () {
+tabBtns.forEach(function (b) { b.classList.remove("active"); });
 btn.classList.add("active");
-activeTab = btn.dataset.tab;
+activeTab = btn.getAttribute("data-tab");
 renderShop();
 });
 });
@@ -1308,7 +1294,7 @@ function renderShop() {
 const grid = document.getElementById("shopGrid");
 grid.innerHTML = "";
 const items = SHOP_ITEMS[activeTab];
-items.forEach((item) => {
+items.forEach(function (item) {
 const card = document.createElement("div");
 card.className = "shop-card";
 let owned = false;
@@ -1332,7 +1318,7 @@ title.className = "card-title";
 title.textContent = item.name;
 const sub = document.createElement("div");
 sub.className = "card-sub";
-sub.textContent = item.desc || (owned ? "Unlocked" : ${item.price} Shiny Rocks);
+sub.textContent = item.desc || (owned ? "Unlocked" : item.price + " Shiny Rocks");
 const btn = document.createElement("button");
 btn.type = "button";
 btn.className = "buy-btn";
@@ -1340,7 +1326,7 @@ if (equipped) {
 btn.textContent = item.id === "hoodie" ? "UNEQUIP" : "EQUIPPED";
 btn.classList.add("equipped");
 if (item.id === "hoodie") {
-btn.onclick = () => {
+btn.onclick = function () {
 save.equippedBody = "none";
 applyPlayerAppearance();
 persist();
@@ -1350,7 +1336,7 @@ renderShop();
 } else if (owned) {
 btn.textContent = "EQUIP";
 btn.classList.add("equip");
-btn.onclick = () => {
+btn.onclick = function () {
 if (activeTab === "killers") save.equippedKiller = item.id;
 else if (activeTab === "colors") save.equippedColor = item.id;
 else if (item.slot === "body") save.equippedBody = item.id;
@@ -1360,9 +1346,9 @@ persist();
 renderShop();
 };
 } else {
-btn.textContent = BUY (${item.price} 💎);
+btn.textContent = "BUY (" + item.price + " 💎)";
 btn.disabled = save.rocks < item.price;
-btn.onclick = () => {
+btn.onclick = function () {
 if (save.rocks >= item.price) {
 save.rocks -= item.price;
 if (activeTab === "killers") {
@@ -1387,27 +1373,24 @@ grid.appendChild(card);
 });
 }
 function applyPlayerAppearance() {
-const me = players.find((p) => p.isPlayer);
+const me = players.find(function (p) { return p.isPlayer; });
 if (me && !me.isMonster) {
 me.color = save.equippedColor;
 me.hat = save.equippedHat;
 me.body = save.equippedBody;
 }
 }
-// --- MAIN LOOP ---
 let lastTime = performance.now();
 function loop(now) {
 const dt = Math.min(0.05, (now - lastTime) / 1000);
 lastTime = now;
 if (document.getElementById("shopModal").style.display !== "flex") {
 roundTimer -= dt;
-if (gameState === "LOBBY" && roundTimer <= 0) {
-startRound();
-} else if (gameState === "PLAYING" && roundTimer <= 0 && !activeKillAnim) {
+if (roundTimer <= 0 && !activeKillAnim) {
 endRound(false);
 }
 updateKillAnimation(dt);
-for (const p of players) updateEntity(p);
+for (let i = 0; i < players.length; i++) updateEntity(players[i]);
 updateRagdolls();
 checkTagCollisions();
 }
@@ -1415,5 +1398,6 @@ updateHUD();
 drawScene();
 requestAnimationFrame(loop);
 }
-spawnLobby();
+initRoster();
+startRound("Forest");
 requestAnimationFrame(loop);
