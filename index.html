@@ -82,13 +82,14 @@
       padding: 6px 10px;
       border-radius: 12px;
       border: 1px solid #30363d;
-      z-index: 5;
+      z-index: 12;
+      pointer-events: auto;
     }
     .map-btn {
       background: #21262d;
       color: #c9d1d9;
       border: 1px solid #30363d;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
@@ -103,7 +104,7 @@
       background: #da3633;
       color: #fff;
       border: 1px solid #f85149;
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 800;
@@ -120,8 +121,9 @@
       display: none;
       flex-direction: column;
       padding: 16px;
-      z-index: 20;
+      z-index: 25;
       overflow: hidden;
+      pointer-events: auto;
     }
     #shopHeader {
       display: flex;
@@ -314,16 +316,16 @@
         <span id="rolePill" class="pill lobby-pill">STUMP LOBBY</span>
         <span id="mapPill" class="pill">MAP: FOREST</span>
       </div>
-      <span id="timerPill" class="pill">NEXT ROUND: 10s</span>
+      <span id="timerPill" class="pill">NEXT ROUND: 12s</span>
       <span id="rocksPill" class="pill rocks-pill">💎 150 SHINY ROCKS</span>
     </div>
 
     <div id="mapBar">
-      <button class="map-btn active" data-map="Forest">Forest</button>
-      <button class="map-btn" data-map="Canyon">Canyon</button>
-      <button class="map-btn" data-map="Caves">Caves</button>
-      <button class="map-btn" data-map="City">City</button>
-      <button class="start-btn" id="startNowBtn">START ROUND</button>
+      <button type="button" class="map-btn active" data-map="Forest">Forest</button>
+      <button type="button" class="map-btn" data-map="Canyon">Canyon</button>
+      <button type="button" class="map-btn" data-map="Caves">Caves</button>
+      <button type="button" class="map-btn" data-map="City">City</button>
+      <button type="button" class="start-btn" id="startNowBtn">START ROUND</button>
     </div>
 
     <div id="banner"></div>
@@ -334,13 +336,13 @@
         <h2>🧢 ELLIOT'S COSMETIC & MONSTER SHOP</h2>
         <div style="display:flex; align-items:center; gap:10px;">
           <span id="shopRocks" class="pill rocks-pill">💎 150</span>
-          <button id="closeShop">CLOSE</button>
+          <button type="button" id="closeShop">CLOSE</button>
         </div>
       </div>
       <div id="shopTabs">
-        <button class="tab-btn active" data-tab="killers">Monsters</button>
-        <button class="tab-btn" data-tab="colors">Fur Colors</button>
-        <button class="tab-btn" data-tab="cosmetics">Accessories</button>
+        <button type="button" class="tab-btn active" data-tab="killers">Monsters</button>
+        <button type="button" class="tab-btn" data-tab="colors">Fur Colors</button>
+        <button type="button" class="tab-btn" data-tab="cosmetics">Accessories</button>
       </div>
       <div id="shopGrid"></div>
     </div>
@@ -351,9 +353,9 @@
         <div id="joystickKnob"></div>
       </div>
       <div id="actionButtons">
-        <button class="touch-btn" id="btnShopTouch">ELLIOT<br>SHOP</button>
-        <button class="touch-btn" id="btnAbility">LUNGE<br>POWER</button>
-        <button class="touch-btn" id="btnJump">JUMP</button>
+        <button type="button" class="touch-btn" id="btnShopTouch">ELLIOT<br>SHOP</button>
+        <button type="button" class="touch-btn" id="btnAbility">PUSH<br>DASH</button>
+        <button type="button" class="touch-btn" id="btnJump">JUMP</button>
       </div>
     </div>
   </div>
@@ -374,15 +376,24 @@
       equippedKiller: "PBBV"
     };
 
-    let save = JSON.parse(localStorage.getItem("btm_gtag_save") || "null") || defaultSave;
-    function persist() {
-      localStorage.setItem("btm_gtag_save", JSON.stringify(save));
-      updateHUD();
-    }
-
-    // Grey is excluded so Banshee stays unmistakable
-    const SHOP_ITEMS = {
-      killers: [
+    let save = defaultSave;
+    try {
+      const stored = JSON.parse(localStorage.getItem("btm_gtag_save") || "null");
+if (stored && typeof stored === "object") {
+save = Object.assign({}, defaultSave, stored);
+}
+} catch (err) {
+save = defaultSave;
+}
+function persist() {
+try {
+localStorage.setItem("btm_gtag_save", JSON.stringify(save));
+} catch (err) {}
+updateHUD();
+}
+// Grey is excluded from shop so Banshee stays unmistakable
+const SHOP_ITEMS = {
+killers: [
 { id: "PBBV", name: "PBBV", price: 0, desc: "Starter Killer • Glitch Tap Kill", color: "#d65a3c" },
 { id: "Daisy09", name: "Daisy09", price: 500, desc: "500 Rocks • Face Scream Kill", color: "#d916d9" },
 { id: "Banshee", name: "Banshee", price: 800, desc: "800 Rocks • Pounce Beatdown Kill", color: "#7d8287" }
@@ -472,10 +483,10 @@ const GRAVITY = 0.55;
 let gameState = "LOBBY";
 let selectedMap = "Forest";
 let currentMap = "Lobby";
-let roundTimer = 10;
+let roundTimer = 12;
 let players = [];
-let ragdolls = []; // Dead bodies that remain till round ends
-let activeKillAnim = null; // { killer, victim, type, timer, duration }
+let ragdolls = [];
+let activeKillAnim = null;
 let screenShake = 0;
 const AI_NAMES = ["JMAN", "K9", "CURLY", "TTT", "VMT", "CHIMP"];
 const AI_COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#eab308", "#06b6d4"];
@@ -488,7 +499,9 @@ keys[e.code] = true;
 if (e.code === "KeyE" && gameState === "LOBBY" && isNearElliot()) openShop();
 if (e.code === "Escape") closeShop();
 });
-window.addEventListener("keyup", (e) => (keys[e.code] = false));
+window.addEventListener("keyup", (e) => {
+keys[e.code] = false;
+});
 const joyZone = document.getElementById("joystickZone");
 const joyKnob = document.getElementById("joystickKnob");
 function handleJoyMove(clientX, clientY) {
@@ -530,15 +543,16 @@ joyZone.addEventListener("pointercancel", resetJoy);
 const btnJump = document.getElementById("btnJump");
 const btnAbility = document.getElementById("btnAbility");
 const btnShopTouch = document.getElementById("btnShopTouch");
-btnJump.addEventListener("pointerdown", () => (keys["TouchJump"] = true));
-btnJump.addEventListener("pointerup", () => (keys["TouchJump"] = false));
-btnJump.addEventListener("pointercancel", () => (keys["TouchJump"] = false));
-btnAbility.addEventListener("pointerdown", () => (keys["TouchAbility"] = true));
-btnAbility.addEventListener("pointerup", () => (keys["TouchAbility"] = false));
-btnAbility.addEventListener("pointercancel", () => (keys["TouchAbility"] = false));
-btnShopTouch.addEventListener("pointerdown", () => {
+btnJump.addEventListener("pointerdown", () => { keys["TouchJump"] = true; });
+btnJump.addEventListener("pointerup", () => { keys["TouchJump"] = false; });
+btnJump.addEventListener("pointercancel", () => { keys["TouchJump"] = false; });
+btnAbility.addEventListener("pointerdown", () => { keys["TouchAbility"] = true; });
+btnAbility.addEventListener("pointerup", () => { keys["TouchAbility"] = false; });
+btnAbility.addEventListener("pointercancel", () => { keys["TouchAbility"] = false; });
+btnShopTouch.addEventListener("click", () => {
 if (gameState === "LOBBY" && isNearElliot()) openShop();
 });
+// Map selection & Start Round buttons
 document.querySelectorAll(".map-btn").forEach((btn) => {
 btn.addEventListener("click", () => {
 document.querySelectorAll(".map-btn").forEach((b) => b.classList.remove("active"));
@@ -615,7 +629,6 @@ r.y = plat.y - 12;
 r.vy = 0;
 r.vx = 0;
 r.angVel = 0;
-// Snap neatly onto its side on the ground
 r.angle = r.angle >= 0 ? Math.PI / 2 : -Math.PI / 2;
 r.grounded = true;
 }
@@ -722,7 +735,7 @@ const b = document.getElementById("banner");
 b.textContent = text;
 b.style.opacity = "1";
 clearTimeout(b._t);
-b._t = setTimeout(() => (b.style.opacity = "0"), 3200);
+b._t = setTimeout(() => { b.style.opacity = "0"; }, 3200);
 }
 function isNearElliot() {
 const me = players.find((p) => p.isPlayer);
@@ -733,23 +746,19 @@ function updateKillAnimation(dt) {
 if (!activeKillAnim) return false;
 activeKillAnim.timer += dt;
 const { killer, victim, type, timer, duration } = activeKillAnim;
-// Keep victim locked in kill animation pose
 victim.vx = 0;
 victim.vy = 0;
 killer.vx = 0;
 killer.vy = 0;
 if (type === "PBBV") {
-// PBBV taps victim; victim stays frozen & glitches out violently
 killer.facing = victim.x >= killer.x ? 1 : -1;
 if (Math.random() < 0.4) screenShake = 4;
 } else if (type === "Daisy09") {
-// Daisy09 grabs victim and lifts them right in front of her screaming face
 killer.facing = victim.x >= killer.x ? 1 : -1;
 victim.x = killer.x + killer.facing * 26;
 victim.y = killer.y - 14 + Math.sin(timer * 45) * 3;
 screenShake = 6;
 } else if (type === "Banshee") {
-// Banshee jumps on top of victim and beats them to death
 killer.x = victim.x;
 killer.y = victim.y - 16 - Math.abs(Math.sin(timer * 18)) * 14;
 if (Math.sin(timer * 18) < -0.7) screenShake = 8;
@@ -900,7 +909,6 @@ if (!monster) return;
 for (const p of players) {
 if (!p.isMonster && !p.tagged && !p.beingKilled) {
 if (Math.hypot(p.x - monster.x, p.y - monster.y) < 38) {
-// Trigger the killer's unique kill animation!
 p.beingKilled = true;
 activeKillAnim = {
 killer: monster,
@@ -922,7 +930,6 @@ isRagdoll, angle, glitchEffect, killPose, killProgress
 } = opts;
 ctx.save();
 ctx.translate(x, y);
-// PBBV Glitch jitter offset on victim
 if (glitchEffect) {
 ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10);
 }
@@ -941,16 +948,12 @@ const fur = isElliot
 let armSwing = isRagdoll ? 12 : Math.sin(swingPhase || 0) * 6;
 let leftArmRot = 0;
 let rightArmRot = 0;
-// Custom Killer Arm Poses during Kill Animations
 if (killPose === "PBBV") {
-// Reaching out to tap the player
 rightArmRot = facing > 0 ? -1.25 : 1.25;
 } else if (killPose === "Daisy09") {
-// Holding the survivor up in front of her face
 leftArmRot = facing > 0 ? -1.1 : 1.1;
 rightArmRot = facing > 0 ? -1.1 : 1.1;
 } else if (killPose === "Banshee") {
-// Rapidly slamming arms down on the pinned player
 const beat = Math.sin(killProgress * 35) * 1.3;
 leftArmRot = beat;
 rightArmRot = -beat;
@@ -1039,7 +1042,6 @@ ctx.fillStyle = "#000";
 ctx.beginPath();
 ctx.ellipse(0, -4, 9, 5, 0, 0, Math.PI * 2);
 ctx.fill();
-// Open screaming mouth (widens during kill animation!)
 const mouthH = killPose === "Daisy09" ? 7.5 : 5;
 const mouthW = killPose === "Daisy09" ? 4.8 : 3.2;
 ctx.beginPath();
@@ -1052,7 +1054,6 @@ ctx.strokeStyle = "#111";
 ctx.lineWidth = 1;
 ctx.strokeRect(-7, -5, 14, 13);
 if (isRagdoll) {
-// Dead X eyes for ragdolled survivor
 ctx.strokeStyle = "#111";
 ctx.lineWidth = 1.6;
 ctx.beginPath();
@@ -1123,7 +1124,6 @@ ctx.fillRect(-12, -11, 24, 4);
 }
 }
 ctx.restore();
-// PBBV RGB Glitch Bars Overlay on victim during PBBV tap kill
 if (glitchEffect) {
 for (let i = 0; i < 6; i++) {
 ctx.fillStyle = i % 2 === 0 ? "rgba(255, 0, 60, 0.75)" : "rgba(0, 255, 255, 0.75)";
@@ -1138,7 +1138,6 @@ function drawKillEffects() {
 if (!activeKillAnim) return;
 const { killer, victim, type, timer } = activeKillAnim;
 if (type === "PBBV") {
-// Electric red/cyan static spark between PBBV's hand and victim
 ctx.strokeStyle = Math.random() < 0.5 ? "#ff2a55" : "#00f0ff";
 ctx.lineWidth = 2.5;
 ctx.beginPath();
@@ -1147,7 +1146,6 @@ ctx.lineTo((killer.x + victim.x) / 2, victim.y - 16 + (Math.random() - 0.5) * 20
 ctx.lineTo(victim.x, victim.y - 8);
 ctx.stroke();
 } else if (type === "Daisy09") {
-// Expanding scream shockwave rings from Daisy09's mouth into victim's face
 const ringRadius = ((timer * 140) % 55) + 8;
 ctx.strokeStyle = "rgba(255, 40, 180, 0.85)";
 ctx.lineWidth = 3;
@@ -1155,7 +1153,6 @@ ctx.beginPath();
 ctx.arc(killer.x + killer.facing * 8, killer.y - 16, ringRadius, 0, Math.PI * 2);
 ctx.stroke();
 } else if (type === "Banshee") {
-// Impact shock lines as Banshee beats the survivor
 if (Math.sin(timer * 18) < -0.5) {
 ctx.strokeStyle = "#f87171";
 ctx.lineWidth = 3;
@@ -1191,14 +1188,12 @@ ctx.fillStyle = "rgba(255,255,255,0.04)";
 ctx.fillRect(90, 80, 140, 415);
 ctx.fillRect(720, 60, 160, 435);
 }
-// Platforms
 for (const p of m.platforms) {
 ctx.fillStyle = m.platColor;
 ctx.fillRect(p.x, p.y, p.w, p.h);
 ctx.fillStyle = m.trimColor;
 ctx.fillRect(p.x, p.y, p.w, 5);
 }
-// Persistent Ragdoll Bodies (stay on map until round ends!)
 for (const r of ragdolls) {
 drawGorillaModel({
 x: r.x,
@@ -1214,7 +1209,6 @@ isRagdoll: true,
 angle: r.angle
 });
 }
-// Elliot NPC in Lobby
 if (gameState === "LOBBY") {
 drawGorillaModel({
 x: ELLIOT.x,
@@ -1240,7 +1234,6 @@ btnShopTouch.style.display = "none";
 } else {
 btnShopTouch.style.display = "none";
 }
-// Draw active gorillas (draw killer on top if Banshee is pouncing)
 const sortedPlayers = [...players].sort((a, b) => (a.isMonster ? 1 : 0) - (b.isMonster ? 1 : 0));
 for (const p of sortedPlayers) {
 if (p.tagged) continue;
@@ -1341,6 +1334,7 @@ const sub = document.createElement("div");
 sub.className = "card-sub";
 sub.textContent = item.desc || (owned ? "Unlocked" : ${item.price} Shiny Rocks);
 const btn = document.createElement("button");
+btn.type = "button";
 btn.className = "buy-btn";
 if (equipped) {
 btn.textContent = item.id === "hoodie" ? "UNEQUIP" : "EQUIPPED";
